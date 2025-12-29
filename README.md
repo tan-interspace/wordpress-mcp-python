@@ -1,14 +1,15 @@
-# WordPress MCP Server - Python
+# WordPress MCP Python
 
 A lightweight **standalone Python MCP server** that connects to WordPress via REST API.
 
 ## Features
 
-- ✅ **Standalone** - Runs independently, no WordPress plugin installation needed
-- ✅ **Lightweight** - Only ~50KB Python code vs ~2,000 lines PHP
-- ✅ **Easy setup** - Just `pip install` and run
-- ✅ **Full WordPress support** - Posts, Pages, Categories, Tags, Users, Media, Settings
-- ✅ **WooCommerce support** - Products, Orders (optional)
+- Standalone Python package - Runs independently, no WordPress plugin needed
+- Easy setup with `pip install`
+- Full WordPress REST API support: Posts, Pages, Categories, Tags, Users, Media, Settings
+- WooCommerce support: Products, Orders (optional)
+- MCP SDK integration for Claude Desktop
+- Async/await for better performance
 
 ## Requirements
 
@@ -18,17 +19,32 @@ A lightweight **standalone Python MCP server** that connects to WordPress via RE
 
 ## Installation
 
-```bash
-# Clone or download
-cd wordpress-mcp-python
+### From PyPI (recommended)
 
-# Install dependencies
-pip install -r requirements.txt
+```bash
+pip install wordpress-mcp
+```
+
+### From source
+
+```bash
+git clone https://github.com/tannht/wordpress-mcp-python.git
+cd wordpress-mcp-python
+pip install -e .
 ```
 
 ## Configuration
 
-Set environment variables:
+### 1. Get WordPress Application Password
+
+1. Go to WordPress Admin → Users → Profile
+2. Scroll down to **Application Passwords**
+3. Create a new one (name it "MCP")
+4. Copy the generated password
+
+Format: `abcd-efgh-ijkl-mnop` (4 groups of 4 chars)
+
+### 2. Set Environment Variables
 
 ```bash
 export WP_URL="https://yoursite.com"
@@ -36,29 +52,113 @@ export WP_USERNAME="your_username"
 export WP_PASSWORD="your_application_password"
 ```
 
-### Get WordPress Application Password
+Or use JWT token:
 
-1. Go to WordPress Admin → Users → Profile
-2. Scroll down to **Application Passwords**
-3. Create a new one (name it "MCP")
-4. Copy the generated password
-
-**Format:** `abcd-efgh-ijkl-mnop` (4 groups of 4 chars)
+```bash
+export WP_URL="https://yoursite.com"
+export WP_JWT_TOKEN="your_jwt_token"
+```
 
 ## Usage
 
-### Run as MCP Server (stdio)
+### As a Library
 
-```bash
-python mcp_server.py
+```python
+import asyncio
+from wordpress_mcp import WordPressClient
+
+async def main():
+    client = WordPressClient(
+        base_url="https://yoursite.com",
+        username="your_username",
+        password="your_app_password"
+    )
+
+    # Create a post
+    post = await client.create_post(
+        title="Hello from Python!",
+        content="This post was created via Python MCP.",
+        status="draft"
+    )
+    print(f"Created post: {post['id']}")
+
+asyncio.run(main())
 ```
 
-### Test Connection
+### As MCP Server (for Claude Desktop)
 
 ```bash
-# Test with curl
-curl -X GET "https://yoursite.com/wp-json/wp/v2/posts" \
-  -u "username:application_password"
+# Run the MCP server
+python -m wordpress_mcp
+```
+
+### Claude Desktop Integration
+
+Add to your Claude Desktop config:
+
+**macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+**Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "wordpress": {
+      "command": "python",
+      "args": ["-m", "wordpress_mcp"],
+      "env": {
+        "WP_URL": "https://yoursite.com",
+        "WP_USERNAME": "your_username",
+        "WP_PASSWORD": "your_application_password"
+      }
+    }
+  }
+}
+```
+
+### Docker
+
+Build and run the MCP server using Docker:
+
+```bash
+# Build and start the server
+docker compose up -d --build
+
+# View logs
+docker compose logs -f
+
+# Stop the server
+docker compose down
+```
+
+The server runs on stdio transport and connects to WordPress via REST API.
+
+**Environment Variables**
+
+Create a `.env` file in the project root:
+
+```bash
+WP_URL=https://yoursite.com
+WP_USERNAME=your_username
+WP_PASSWORD=your_application_password
+# Or use JWT token
+# WP_JWT_TOKEN=your_jwt_token
+```
+
+### Claude Code Integration
+
+Add the WordPress MCP server to Claude Code:
+
+```bash
+claude mcp add --transport stdio wordpress \
+  --env WP_URL=https://yoursite.com \
+  --env WP_USERNAME=your_username \
+  --env WP_PASSWORD=your_application_password \
+  -- wordpress-mcp
+```
+
+Verify connection:
+```bash
+claude mcp list
 ```
 
 ## MCP Tools Available
@@ -94,64 +194,67 @@ curl -X GET "https://yoursite.com/wp-json/wp/v2/posts" \
 - `wp_get_site_info` - Get site information
 - `wp_get_settings` - Get site settings
 
-## Claude Desktop Integration
+### WooCommerce (optional)
+- `wc_products_search` - Search products
+- `wc_get_product` - Get product by ID
+- `wc_add_product` - Create product
+- `wc_orders_search` - Search orders
+- `wc_get_order` - Get order by ID
 
-Add to your Claude Desktop config (`claude_desktop_config.json`):
+## Development
 
-```json
-{
-  "mcpServers": {
-    "wordpress": {
-      "command": "python",
-      "args": ["/path/to/wordpress-mcp-python/mcp_server.py"],
-      "env": {
-        "WP_URL": "https://yoursite.com",
-        "WP_USERNAME": "your_username",
-        "WP_PASSWORD": "your_application_password"
-      }
-    }
-  }
-}
+### Setup Development Environment
+
+```bash
+# Install with dev dependencies
+pip install -e ".[dev]"
+
+# Run tests
+pytest
+
+# Run tests with coverage
+pytest --cov=wordpress_mcp
+
+# Format code
+black src/ tests/
+
+# Lint
+ruff check src/ tests/
 ```
 
-## Example Usage
+### Project Structure
 
-```python
-# Create a post from Python
-import asyncio
-from wordpress_client import WordPressClient
-
-async def main():
-    client = WordPressClient(
-        base_url="https://yoursite.com",
-        username="your_username",
-        password="your_app_password"
-    )
-
-    # Create a post
-    post = await client.create_post(
-        title="Hello from Python!",
-        content="This post was created via Python MCP.",
-        status="draft"
-    )
-    print(f"Created post: {post['id']}")
-
-asyncio.run(main())
+```
+wordpress-mcp-python/
+├── pyproject.toml         # Project metadata, dependencies
+├── README.md
+├── .gitignore
+├── src/
+│   └── wordpress_mcp/
+│       ├── __init__.py    # Package init, entry point
+│       ├── client.py      # WordPress REST API client
+│       └── server.py      # MCP server implementation
+├── tests/
+│   ├── __init__.py
+│   ├── conftest.py        # Pytest fixtures
+│   └── test_client.py     # Client tests
+└── scripts/
+    └── test_connection.py # Connection test script
 ```
 
 ## Troubleshooting
 
 ### Connection refused
 - Make sure WordPress REST API is enabled
-- Check your site URL is correct
+- Check your site URL is correct (include https://)
 
 ### Authentication failed
 - Verify Application Password is correct
 - Ensure username has proper permissions
 
 ### Import errors
-- Run `pip install -r requirements.txt`
 - Check Python version (3.8+ required)
+- Install with `pip install -e .` for development
 
 ## Comparison: Python vs PHP
 

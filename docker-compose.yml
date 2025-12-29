@@ -1,0 +1,12 @@
+services:
+  wordpress-mcp:
+    build: .
+    container_name: wordpress-mcp-server
+    ports:
+      - "8001:8001"
+    environment:
+      - WP_URL=${WP_URL}
+      - WP_USERNAME=${WP_USERNAME}
+      - WP_PASSWORD=${WP_PASSWORD}
+      - WP_JWT_TOKEN=${WP_JWT_TOKEN}
+    restart: unless-stopped

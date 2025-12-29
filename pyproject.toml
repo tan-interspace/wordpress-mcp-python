@@ -1,0 +1,176 @@
+[build-system]
+requires = ["hatchling", "uv-dynamic-versioning>=0.7.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "wordpress-mcp"
+dynamic = ["version"]
+description = "A lightweight Python MCP server for WordPress via REST API"
+authors = [{name = "Tan Nguyen", email = "tan.interspace@gmail.com"}]
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+keywords = [
+    "mcp",
+    "mcp server",
+    "wordpress",
+    "cms",
+    "rest-api",
+    "claude",
+    "model context protocol",
+    "fastmcp",
+    "llm",
+    "agent",
+]
+classifiers = [
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+
+dependencies = [
+    "python-dotenv>=1.1.0",
+    "exceptiongroup>=1.2.2",
+    "httpx>=0.28.1",
+    "mcp>=1.24.0,<2.0",
+    "openapi-pydantic>=0.5.1",
+    "platformdirs>=4.0.0",
+    "pydocket>=0.16.3",
+    "rich>=13.9.4",
+    "cyclopts>=4.0.0",
+    "authlib>=1.6.5",
+    "pydantic[email]>=2.11.7",
+    "pyperclip>=1.9.0",
+    "py-key-value-aio[disk,keyring,memory]>=0.3.0,<0.4.0",
+    "unicorn>=0.35",
+    "websockets>=15.0.1",
+    "jsonschema-path>=0.3.4",
+]
+
+[project.optional-dependencies]
+anthropic = [
+    "anthropic>=0.40.0",
+]
+openai = [
+    "openai>=1.60.0",
+]
+
+[project.scripts]
+wordpress-mcp = "wordpress_mcp.cli:main"
+wordpress-mcp-dev = "wordpress_mcp.cli:dev"
+
+[project.urls]
+Homepage = "https://github.com/tannht/wordpress-mcp-python"
+Repository = "https://github.com/tannht/wordpress-mcp-python"
+Issues = "https://github.com/tannht/wordpress-mcp-python/issues"
+Documentation = "https://github.com/tannht/wordpress-mcp-python/blob/main/README.md"
+
+[tool.hatch.version]
+source = "uv-dynamic-versioning"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.uv-dynamic-versioning]
+vcs = "git"
+style = "pep440"
+bump = true
+fallback-version = "0.1.0"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+timeout = 5
+env = [
+    "WORDPRESS_MCP_TEST_MODE=1",
+    'D:WORDPRESS_MCP_LOG_LEVEL=DEBUG',
+    'D:WORDPRESS_MCP_ENABLE_RICH_TRACEBACK=0',
+]
+markers = [
+    "integration: marks tests as integration tests (deselect with '-m \"not integration\"')",
+    "client_progress: marks tests that spawn client progress via stdio transport. These can create issues when run in the same CI environment as other subprocess-based tests.",
+]
+pythonpath = ["."]
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = ["-m", "not integration"]  # Skip integration tests by default
+
+[tool.ty.src]
+include = ["src", "tests"]
+exclude = ["**/node_modules/**", "**/__pycache__/**", ".venv", ".git", "dist"]
+
+[tool.ty.env]
+python_version = "3.10"
+
+[tool.ty.rules]
+# NOTE: ty currently doesn't support type narrowing with union() on instances
+# See: https://github.com/astral-sh/ruff/issues/122 and https://github.com/astral-sh/ty/issues/111
+# TODO: Remove these ignores once ty supports union narrowing
+#"ignore:Using-in-memory-token-storage:UserWarning",
+#"ignore:Using-ephemeral-token-storage:UserWarning",
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+fixable = ["ALL"]
+ignore = [
+    "C901",  # Too complex
+    "PLR0913",  # Too many arguments, MCP Servers have a lot of arguments, OKAY?
+    "SIM102",  # Don't require nested if statements
+]
+extend-select = [
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "I",    # flake8-imports
+    "PIE",  # flake8-pie
+    "RUF",  # Ruff-specific rules
+    "SIM",  # flake8-simplify
+    "UP",   # flake8-use-newer-constructs
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401", "RUF013", "E402"]
+"src/wordpress_mcp/__init__.py" = ["E402"]
+"tests/**" = ["B018"]  # Allow assert False in tests
+
+[tool.basedpyright]
+pythonVersion = "3.10"
+typeCheckingMode = "standard"
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
+reportUnknownParameterType = false
+reportUnknownArgumentType = false
+reportUnknownVariableType = false
+reportPrivateImportUsage = false
+reportUnnecessaryIsInstance = false
+reportUnnecessaryComparison = false
+
+[tool.codespell]
+ignore-word-list = "ase,shht,http,te"
+
+[tool.coverage.run]
+source = ["src"]
+omit = [
+    "*/integration_tests/*",
+    "*/__pycache__/*",
+    ".venv",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise NotImplementedError",
+]

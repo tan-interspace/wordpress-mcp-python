@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat:*)",
+      "Bash(curl:*)",
+      "Bash(python scripts/test_connection.py:*)",
+      "Bash(python3 scripts/test_connection.py:*)",
+      "Bash(pip install:*)",
+      "Bash(timeout 3 wordpress-mcp:*)",
+      "Bash(docker compose up:*)",
+      "Bash(docker compose:*)",
+      "Bash(docker compose logs:*)",
+      "Bash(claude mcp remove:*)",
+      "Bash(claude mcp add --transport stdio wordpress --env WP_URL=\"$WP_URL\" --env WP_USERNAME=\"$WP_USERNAME\" --env WP_PASSWORD=\"$WP_PASSWORD\" -- wordpress-mcp)",
+      "Bash(claude:*)",
+      "Bash(python3:*)",
+      "Bash(wordpress-mcp:*)",
+      "Bash(echo:*)"
+    ]
+  }
+}
